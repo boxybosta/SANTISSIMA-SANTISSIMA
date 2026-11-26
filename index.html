@@ -1,0 +1,342 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TU VEM DO CÉU!</title>
+
+<style>
+    * {
+        box-sizing: border-box;
+    }
+
+    body {
+        margin: 0;
+        min-height: 100vh;
+        background-color: black;
+        color: white;
+        font-family: Arial, sans-serif;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .screen {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        padding: 20px;
+    }
+
+    .puzzle {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: clamp(15px, 5vw, 65px);
+        flex-wrap: wrap;
+        margin-bottom: 35px;
+    }
+
+    .column {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 20px;
+    }
+
+    /* CÍRCULO QUE ALTERA A COR */
+
+    .colorButton {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        border: 2px solid white;
+        cursor: pointer;
+        padding: 0;
+    }
+
+    /* FORMA GEOMÉTRICA */
+
+    .shapeButton {
+        width: 65px;
+        height: 65px;
+        border: none;
+        cursor: pointer;
+        padding: 0;
+        background-color: var(--shape-color);
+    }
+
+    .square {
+        clip-path: none;
+    }
+
+    .circle {
+        border-radius: 50%;
+    }
+
+    .diamond {
+        clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+    }
+
+    .triangle {
+        clip-path: polygon(50% 0%, 100% 100%, 0% 100%);
+    }
+
+    /* PLACA DOS NÚMEROS */
+
+    .numberButton {
+        width: 65px;
+        height: 45px;
+        background-color: #222;
+        border: 2px solid white;
+        color: white;
+        font-size: 25px;
+        font-weight: bold;
+        cursor: pointer;
+    }
+
+    #insertButton {
+        margin-top: 5px;
+        padding: 12px 35px;
+        background-color: white;
+        color: black;
+        border: none;
+        font-size: 16px;
+        font-weight: bold;
+        cursor: pointer;
+    }
+
+    #insertButton:hover {
+        background-color: #ccc;
+    }
+
+    #error {
+        display: none;
+        color: red;
+        font-weight: bold;
+        font-size: 22px;
+        text-align: center;
+    }
+
+    #success {
+        display: none;
+        text-align: center;
+        white-space: pre-line;
+        font-size: 24px;
+        line-height: 1.8;
+    }
+
+    @media (max-width: 450px) {
+        .puzzle {
+            gap: 22px;
+        }
+
+        .shapeButton {
+            width: 52px;
+            height: 52px;
+        }
+
+        .numberButton {
+            width: 52px;
+        }
+    }
+</style>
+</head>
+
+<body>
+
+<div class="screen" id="game">
+
+    <div class="puzzle" id="puzzle">
+
+        <!-- POSIÇÃO 1 -->
+        <div class="column">
+            <button class="colorButton" aria-label="Alterar cor"></button>
+            <button class="shapeButton" aria-label="Alterar forma"></button>
+            <button class="numberButton" aria-label="Alterar número">0</button>
+        </div>
+
+        <!-- POSIÇÃO 2 -->
+        <div class="column">
+            <button class="colorButton" aria-label="Alterar cor"></button>
+            <button class="shapeButton" aria-label="Alterar forma"></button>
+            <button class="numberButton" aria-label="Alterar número">0</button>
+        </div>
+
+        <!-- POSIÇÃO 3 -->
+        <div class="column">
+            <button class="colorButton" aria-label="Alterar cor"></button>
+            <button class="shapeButton" aria-label="Alterar forma"></button>
+            <button class="numberButton" aria-label="Alterar número">0</button>
+        </div>
+
+        <!-- POSIÇÃO 4 -->
+        <div class="column">
+            <button class="colorButton" aria-label="Alterar cor"></button>
+            <button class="shapeButton" aria-label="Alterar forma"></button>
+            <button class="numberButton" aria-label="Alterar número">0</button>
+        </div>
+
+    </div>
+
+    <button id="insertButton">INSERIR</button>
+
+    <div id="error">ACESSO NEGADO</div>
+
+</div>
+
+<div class="screen" id="success">
+    i = l
+    santificada seja vossa senhoria.
+    9427
+</div>
+
+<script>
+    // CICLOS DAS FORMAS E DAS CORES
+
+    const shapes = [
+        "square",
+        "circle",
+        "diamond",
+        "triangle"
+    ];
+
+    const colors = [
+        "red",
+        "blue",
+        "yellow",
+        "green"
+    ];
+
+    // CORES VISUAIS DE CADA FORMA
+
+    const colorValues = {
+        red: "#ff0000",
+        blue: "#0000ff",
+        yellow: "#ffff00",
+        green: "#008000"
+    };
+
+    // ESTADO INICIAL DAS QUATRO POSIÇÕES
+
+    const states = [
+        { shape: 0, color: 0, number: 0 },
+        { shape: 0, color: 0, number: 0 },
+        { shape: 0, color: 0, number: 0 },
+        { shape: 0, color: 0, number: 0 }
+    ];
+
+    const columns = document.querySelectorAll(".column");
+
+    // ATUALIZA A APARÊNCIA DE UMA POSIÇÃO
+
+    function updateColumn(index) {
+        const state = states[index];
+        const column = columns[index];
+
+        const colorButton = column.querySelector(".colorButton");
+        const shapeButton = column.querySelector(".shapeButton");
+        const numberButton = column.querySelector(".numberButton");
+
+        const currentColor = colors[state.color];
+
+        // Atualiza o círculo de cor
+        colorButton.style.backgroundColor = colorValues[currentColor];
+
+        // Atualiza a forma, preservando a cor escolhida
+        shapeButton.className = "shapeButton " + shapes[state.shape];
+        shapeButton.style.setProperty(
+            "--shape-color",
+            colorValues[currentColor]
+        );
+
+        // Atualiza o número
+        numberButton.textContent = state.number;
+    }
+
+    // CONFIGURA OS CLIQUES DE CADA POSIÇÃO
+
+    columns.forEach((column, index) => {
+
+        const colorButton = column.querySelector(".colorButton");
+        const shapeButton = column.querySelector(".shapeButton");
+        const numberButton = column.querySelector(".numberButton");
+
+        // Clique no círculo: muda somente a cor
+        colorButton.addEventListener("click", () => {
+            states[index].color =
+                (states[index].color + 1) % colors.length;
+
+            updateColumn(index);
+        });
+
+        // Clique na forma: muda somente a forma
+        shapeButton.addEventListener("click", () => {
+            states[index].shape =
+                (states[index].shape + 1) % shapes.length;
+
+            updateColumn(index);
+        });
+
+        // Clique na placa: muda somente o número
+        numberButton.addEventListener("click", () => {
+            states[index].number =
+                (states[index].number + 1) % 10;
+
+            updateColumn(index);
+        });
+
+        // Inicializa a posição
+        updateColumn(index);
+    });
+
+    // SEQUÊNCIA CORRETA:
+    // 1. LOSANGO AMARELO - 9
+    // 2. CÍRCULO AZUL - 4
+    // 3. QUADRADO VERDE - 2
+    // 4. QUADRADO VERDE - 7
+
+    const correctSequence = [
+        { shape: 2, color: 2, number: 9 },
+        { shape: 1, color: 1, number: 4 },
+        { shape: 0, color: 3, number: 2 },
+        { shape: 0, color: 3, number: 7 }
+    ];
+
+    // VERIFICA O CÓDIGO INSERIDO
+
+    const insertButton = document.getElementById("insertButton");
+    const errorMessage = document.getElementById("error");
+
+    insertButton.addEventListener("click", () => {
+
+        const isCorrect = states.every((state, index) => {
+            const correct = correctSequence[index];
+
+            return (
+                state.shape === correct.shape &&
+                state.color === correct.color &&
+                state.number === correct.number
+            );
+        });
+
+        if (isCorrect) {
+            document.getElementById("game").style.display = "none";
+            document.getElementById("success").style.display = "flex";
+        } else {
+            // Bloqueia tudo até recarregar a página
+            errorMessage.style.display = "block";
+
+            document.querySelectorAll("button").forEach(button => {
+                button.disabled = true;
+                button.style.cursor = "default";
+            });
+        }
+    });
+</script>
+
+</body>
+</html>
